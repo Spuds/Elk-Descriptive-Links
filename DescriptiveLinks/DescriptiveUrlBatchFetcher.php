@@ -23,9 +23,6 @@ use ElkArte\Http\UrlValidator;
  */
 class DescriptiveUrlBatchFetcher
 {
-	/** @var array<int, mixed> */
-	private array $_curlOptions;
-
 	/** @var int */
 	private int $_maxRedirects;
 
@@ -36,12 +33,11 @@ class DescriptiveUrlBatchFetcher
 	private int $_maxBodyBytes = 1048576;
 
 	/**
-	 * @param array<int, mixed> $curlOptions
-	 * @param int $maxRedirects
-	 */
-	public function __construct(array $curlOptions = [], int $maxRedirects = 3)
+     * @param array<int, mixed> $_curlOptions
+     * @param int $maxRedirects
+     */
+    public function __construct(private array $_curlOptions = [], int $maxRedirects = 3)
 	{
-		$this->_curlOptions = $curlOptions;
 		$this->_maxRedirects = max(0, $maxRedirects);
 	}
 
