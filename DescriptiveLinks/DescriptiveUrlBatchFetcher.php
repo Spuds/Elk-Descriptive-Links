@@ -33,10 +33,10 @@ class DescriptiveUrlBatchFetcher
 	private int $_maxBodyBytes = 1048576;
 
 	/**
-     * @param array<int, mixed> $_curlOptions
-     * @param int $maxRedirects
-     */
-    public function __construct(private array $_curlOptions = [], int $maxRedirects = 3)
+	 * @param array<int, mixed> $_curlOptions
+	 * @param int $maxRedirects
+	 */
+	public function __construct(private array $_curlOptions = [], int $maxRedirects = 3)
 	{
 		$this->_maxRedirects = max(0, $maxRedirects);
 	}
@@ -299,9 +299,11 @@ class DescriptiveUrlBatchFetcher
 					'headers' => $state->headers ?: false,
 					'body' => $state->body,
 					'redirect_url' => (string) ($info['redirect_url'] ?? ''),
+					'ip' => (string) ($info['primary_ip'] ?? ''),
 				];
 			}
-		} finally
+		}
+		finally
 		{
 			foreach ($handles as $entry)
 			{
@@ -401,11 +403,25 @@ class DescriptiveUrlBatchFetcher
 		return $options;
 	}
 
+	/**
+	 * Determine if an HTTP status code is a redirect.
+	 *
+	 * @param int $code
+	 * @return bool
+	 */
 	private function isRedirect(int $code): bool
 	{
 		return in_array($code, [301, 302, 303, 307, 308], true);
 	}
 
+	/**
+	 * Build a normalized error result row.
+	 *
+	 * @param string $url
+	 * @param string $error
+	 * @param int $code
+	 * @return array<string, mixed>
+	 */
 	private function errorResult(string $url, string $error, int $code = 400): array
 	{
 		return [
@@ -416,6 +432,7 @@ class DescriptiveUrlBatchFetcher
 			'headers' => false,
 			'body' => false,
 			'redirect_url' => '',
+			'ip' => '',
 		];
 	}
 }

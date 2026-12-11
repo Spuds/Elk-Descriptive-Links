@@ -15,6 +15,7 @@
 namespace Addons\DescriptiveLinks;
 
 use ElkArte\Helper\Util;
+use ElkArte\User;
 
 /**
  * Searches a post for all links and attempts to replace them with the destination page title
@@ -71,6 +72,9 @@ class DescriptiveLinks
 
 	/** @var string Title text found in a given url */
 	protected $_title = '';
+
+	/** @var array Notes about links that could not be converted, admins only */
+	protected $_debug = [];
 
 	/** @var DescriptiveUrlBatchFetcher Addon fetcher service for external URLs */
 	private DescriptiveUrlBatchFetcher $_urlBatchFetcher;
@@ -321,10 +325,12 @@ class DescriptiveLinks
 			{
 				$res = $fetch_results[$url_modified] ?? null;
 				$body = is_array($res) ? ($res['body'] ?? '') : (is_string($res) ? $res : '');
+				$raw_title = '';
 
 				if (!empty($body) && preg_match('~<title[^>]*>(.*?)</title>~ism', $body, $matches))
 				{
-					$title = $this->formatTitle($matches[1]);
+					$raw_title = $matches[1];
+					$title = $this->formatTitle($raw_title);
 					if ($title !== false)
 					{
 						foreach ($raw_map as $raw_url => $url_ret)
@@ -338,6 +344,7 @@ class DescriptiveLinks
 				foreach ($raw_map as $raw_url => $url_ret)
 				{
 					$replacements[$raw_url] = $raw_url;
+					$this->debugNote($raw_url, $res, $raw_title);
 				}
 			}
 		}
@@ -351,6 +358,65 @@ class DescriptiveLinks
 			},
 			$this->_message
 		);
+
+		if (!empty($this->_debug) && User::$info['is_admin'])
+		{
+			$this->_message .= $this->renderDebug();
+		}
+
+		$this->_debug = [];
+	}
+
+	/**
+	 * Records why an external link could not be converted, stored only for administrators.
+	 *
+	 * @param string $url The link as it appears in the message
+	 * @param array|null $result The fetch result
+	 * @param string $rawTitle Title found in the fetched page, if any
+	 */
+	private function debugNote($url, $result, $rawTitle = ''): void
+	{
+		if (!User::$info['is_admin'])
+		{
+			return;
+		}
+
+		$result = is_array($result) ? $result : [];
+		$this->_debug[$url] = [
+			'url' => $url,
+			'code' => $result['code'] ?? 'n/a',
+			'error' => $result['error'] ?? 'n/a',
+			'size' => $result['size'] ?? 0,
+			'ip' => $result['ip'] ?? '',
+			'final' => $result['url'] ?? '',
+			'title' => $rawTitle !== '' ? $rawTitle : 'no <title> in body',
+		];
+	}
+
+	/**
+	 * Builds the administrators only panel explaining failed link conversions.
+	 *
+	 * @return string
+	 */
+	private function renderDebug(): string
+	{
+		$rows = '';
+		foreach ($this->_debug as $note)
+		{
+			$rows .= '<li><code>' . Util::htmlspecialchars($note['url']) . '</code>'
+				. ' &rarr; code: ' . Util::htmlspecialchars((string) $note['code'])
+				. ', error: ' . Util::htmlspecialchars((string) $note['error'])
+				. ', size: ' . (int) $note['size']
+				. ', ip: ' . Util::htmlspecialchars((string) $note['ip'])
+				. ', final: ' . Util::htmlspecialchars((string) $note['final'])
+				. ', title: ' . Util::htmlspecialchars((string) $note['title'])
+				. '</li>';
+		}
+
+		return '<div class="descriptive-links-debug" style="margin-top:1em;padding:.75em;border:1px dashed #999;font-size:.875em;">'
+			. '<strong>Descriptive Links debug (visible to admins only)</strong>'
+			. '<ul style="margin:.5em 0 0 1.25em;">' . $rows . '</ul>'
+			. '</div>';
 	}
 
 	/**
