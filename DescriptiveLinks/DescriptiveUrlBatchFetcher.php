@@ -33,10 +33,10 @@ class DescriptiveUrlBatchFetcher
 	private int $_maxBodyBytes = 1048576;
 
 	/**
-	 * @param array<int, mixed> $_curlOptions
-	 * @param int $maxRedirects
-	 */
-	public function __construct(private array $_curlOptions = [], int $maxRedirects = 3)
+     * @param array<int, mixed> $_curlOptions
+     * @param int $maxRedirects
+     */
+    public function __construct(private array $_curlOptions = [], int $maxRedirects = 3)
 	{
 		$this->_maxRedirects = max(0, $maxRedirects);
 	}
@@ -302,7 +302,7 @@ class DescriptiveUrlBatchFetcher
 					'ip' => (string) ($info['primary_ip'] ?? ''),
 				];
 			}
-		}
+		} 
 		finally
 		{
 			foreach ($handles as $entry)
